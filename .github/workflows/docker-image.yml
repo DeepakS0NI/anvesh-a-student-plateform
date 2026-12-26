@@ -20,7 +20,6 @@ jobs:
     runs-on: ubuntu-latest
     environment: anvesh
     timeout-minutes: 30
-    
 
     steps:
       - name: Checkout repository
@@ -28,43 +27,42 @@ jobs:
 
       - name: Deploy to VPS
         uses: appleboy/ssh-action@v1.2.0
+
+        env:
+          CONNECTION_STRING: ${{ secrets.CONNECTION_STRING }}
+          JWT_SIGNING_KEY: ${{ secrets.JWT_SIGNING_KEY }}
+          JWT_ISSUER: ${{ secrets.JWT_ISSUER }}
+          JWT_AUDIENCE: ${{ secrets.JWT_AUDIENCE }}
+          EMAIL_HOST: ${{ secrets.Email_Host }}
+          EMAIL_PORT: "587"
+          EMAIL_ADDRESS: ${{ secrets.Email }}
+          EMAIL_PASSWORD: ${{ secrets.Password }}
+
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: 22
-          command_timeout: 25m
-          script_stop: true
+
+          envs: CONNECTION_STRING,JWT_SIGNING_KEY,JWT_ISSUER,JWT_AUDIENCE,EMAIL_HOST,EMAIL_PORT,EMAIL_ADDRESS,EMAIL_PASSWORD
 
           script: |
             set -eu
 
-            APP_DIR="/opt/myapp"
+            cd /opt/myapp
 
-            echo "Starting deployment..."
-
-            cd "$APP_DIR"
-
-            echo "Fetching latest code..."
+            echo "Pulling latest code..."
             git fetch origin main
             git reset --hard origin/main
 
-            echo "Validating Docker Compose..."
-            sudo docker compose config --quiet
+            echo "Deploying application..."
 
-            echo "Building Docker image..."
-            sudo docker compose build --pull
+            export CONNECTION_STRING JWT_SIGNING_KEY
+            export JWT_ISSUER JWT_AUDIENCE
+            export EMAIL_HOST EMAIL_PORT
+            export EMAIL_ADDRESS EMAIL_PASSWORD
 
-            echo "Starting application..."
-            sudo docker compose up -d --remove-orphans
+            sudo --preserve-env=CONNECTION_STRING,JWT_SIGNING_KEY,JWT_ISSUER,JWT_AUDIENCE,EMAIL_HOST,EMAIL_PORT,EMAIL_ADDRESS,EMAIL_PASSWORD \
+              docker compose up -d --build --remove-orphans
 
-            echo "Checking container status..."
-            sudo docker compose ps
-
-            echo "Checking application logs..."
-            sudo docker compose logs --tail=50 app
-
-            echo "Cleaning unused Docker images..."
-            sudo docker image prune -f
-
-            echo "Deployment completed successfully!"
+            echo "Deployment completed!"
