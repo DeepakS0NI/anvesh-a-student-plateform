@@ -43,11 +43,11 @@ jobs:
 
             echo "Starting deployment..."
 
-            sudo cd "$APP_DIR"
+            cd "$APP_DIR"
 
             echo "Fetching latest code..."
-            sudo git fetch origin main
-            sudo git reset --hard origin/main
+            git fetch origin main
+            git reset --hard origin/main
 
             echo "Validating Docker Compose..."
             sudo docker compose config --quiet
