@@ -8,9 +8,17 @@ on:
 
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deployment
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
@@ -22,21 +30,39 @@ jobs:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
+          port: 22
+          command_timeout: 25m
+          script_stop: true
+
           script: |
-            set -e
+            set -eu
 
-            cd /opt/myapp
+            APP_DIR="/opt/myapp"
 
-            echo "Pulling latest source code..."
+            echo "Starting deployment..."
+
+            cd "$APP_DIR"
+
+            echo "Fetching latest code..."
             git fetch origin main
             git reset --hard origin/main
 
-            echo "Building and deploying Docker..."
-            docker compose up -d --build --remove-orphans
+            echo "Validating Docker Compose..."
+            docker compose config --quiet
 
-            echo "Removing unused Docker images..."
+            echo "Building Docker image..."
+            docker compose build --pull
+
+            echo "Starting application..."
+            docker compose up -d --remove-orphans
+
+            echo "Checking container status..."
+            docker compose ps
+
+            echo "Checking application logs..."
+            docker compose logs --tail=50 app
+
+            echo "Cleaning unused Docker images..."
             docker image prune -f
 
-            echo "Deployment completed!"
-
-            docker compose ps
+            echo "Deployment completed successfully!"
