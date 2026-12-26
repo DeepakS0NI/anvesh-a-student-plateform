@@ -43,7 +43,7 @@ jobs:
 
             echo "Starting deployment..."
 
-            cd "$APP_DIR"
+            sudo cd "$APP_DIR"
 
             echo "Fetching latest code..."
             sudo git fetch origin main
