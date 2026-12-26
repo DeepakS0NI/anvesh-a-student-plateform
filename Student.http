@@ -1,0 +1,6 @@
+@Student_HostAddress = https://localhost:7046
+
+GET {{Student_HostAddress}}/Student/
+Accept: application/json
+
+###
