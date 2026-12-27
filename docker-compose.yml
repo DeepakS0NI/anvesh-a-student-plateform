@@ -24,3 +24,9 @@ services:
       EmailSettings__Port: ${EMAIL_PORT}
       EmailSettings__Email: ${EMAIL}
       EmailSettings__Password: ${PASSWORD}
+   networks:
+      - anvesh
+
+network:
+  anvesh:
+    external: true
